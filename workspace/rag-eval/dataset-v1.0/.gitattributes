@@ -1,0 +1,3 @@
+# Keep rawSha256 stable across checkouts.
+corpus/raw/*.md text eol=lf
+corpus/raw/*.txt text eol=lf

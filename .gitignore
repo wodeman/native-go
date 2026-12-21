@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.native-go/
+**/.*/sessions/
+**/.*/memory/
+.venv/
+__pycache__/
+node_modules/
+*.pem
+*.key
+*.log
+*.pfx
+*.p12
+.DS_Store

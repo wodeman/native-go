@@ -1,0 +1,102 @@
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and generated files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.native-go/
+
+# Eval 历史运行产物仅保留在本地；源码、Fixture 与 Specification 仍可跟踪。
+/eval/**/runs/
+
+# Build and package artifacts
+build/
+dist/
+node_modules/
+coverage/
+*.egg-info/
+.eggs/
+*.tsbuildinfo
+
+# IDE and editor settings
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# resources
+resources/*
+!resources/hello.py
+
+# 文档默认不追踪，但上下文设计需要随实现持续维护。
+docs/*
+!docs/上下文管理设计.md
+/frontend/next-env.d.ts
+
+# 生成式运行证据仅保留本地；审计脚本不受这些规则影响。
+/eval/**/reviews/
+/eval/**/audits/**/*.json
+/eval/**/audits/**/*.md
+/eval/**/dry_run/
+/eval/**/dry_run-*/
+/eval/context_management/**/test_results.txt
+/eval/context_management/**/REPORT.md
+/eval/context_management/c2_prep/runner_dry_run.json
+/eval/context_management/c2_prep_2/provider_trace_dry_run.json
+/eval/context_management/c2_prep_2/budget_dry_run.json
+/eval/context_management/c2_dispatch_guard_repair/before_probe.json
+/eval/context_management/c2_dispatch_guard_repair/after_probe.json
+/eval/context_management/c2_dispatch_guard_repair/mock_real_entry_run.json
+/eval/context_management/c2_dispatch_guard_repair/provider_trace_review.json
+/eval/context_management/c2_dispatch_guard_repair/result.json
+# reviewed_dry_run、final_dry_run、production_hash_check 等被 Runner 引用的
+# 冻结基线，以及 Manifest / Fixture / Oracle / Specification 继续允许追踪。
+
+# Next.js 构建输出使用目录规则，避免逐个列举生成文件。
+/frontend/.next/
+
+# 上下文评测生成报告与诊断输出保留本地；测试输入仍跟踪。
+/eval/context_remediation_v1/CLOSEOUT.json
+/eval/context_remediation_v1/REPORT.md
+/eval/context_remediation_v1/IMPLEMENTATION_REVIEW.md
+/eval/context_remediation_v1/production_v2_closure/
+/eval/context_remediation_v1/diagnostics/**/*.json
+!/eval/context_remediation_v1/diagnostics/**/*cases*.json
+!/eval/context_remediation_v1/diagnostics/**/expected_results*.json
+!/eval/context_remediation_v1/diagnostics/**/positive_controls.json
+/eval/context_remediation_v1/diagnostics/**/evidence/
+/eval/context_remediation_v1/diagnostics/**/*report.md
+/eval/context_remediation_v1/diagnostics/**/final_review.md
+/eval/context_remediation_v1/diagnostics/**/manual_review_findings.json
+
+# 诊断脚本生成的大型历史案例由本地重建，不跟踪展开后的数据。
+/eval/context_remediation_v1/diagnostics/**/projection_v*_cases.json
+/eval/context_remediation_v1/diagnostics/**/historical_regression_cases.json
+/eval/context_remediation_v1/diagnostics/**/adversarial_cases.json
+/eval/context_remediation_v1/diagnostics/**/positive_controls.json
