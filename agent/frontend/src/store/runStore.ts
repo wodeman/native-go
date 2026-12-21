@@ -150,18 +150,14 @@ export function appendTextDelta(
   )
 }
 
+const agentTerminalStatuses: RunResponse['status'][] = [
+  'cancelled', 'completed', 'blocked', 'incomplete', 'limit_reached', 'failed',
+]
+
 /** 将 RunFinished 的 Agent 终态转换为 Web Run 的展示终态。 */
 export function terminalStatus(payload: RunFinishedPayload): RunResponse['status'] {
   if (payload.result.status === 'interrupted') return 'paused'
-  const knownStatuses: RunResponse['status'][] = [
-    'cancelled',
-    'completed',
-    'blocked',
-    'incomplete',
-    'limit_reached',
-    'failed',
-  ]
-  return knownStatuses.includes(payload.result.status as RunResponse['status'])
+  return agentTerminalStatuses.includes(payload.result.status as RunResponse['status'])
     ? payload.result.status as RunResponse['status']
     : 'failed'
 }
@@ -169,8 +165,7 @@ export function terminalStatus(payload: RunFinishedPayload): RunResponse['status
 /**
  * 把 Run 终态写回对应的 Assistant 消息。
  *
- * SSE 的 run_finished 才是 Pause/Cancel 已安全收束的事实来源；HTTP 202 只代表
- * 控制请求已被接受，因此不能在点击按钮时提前结束加载态。
+ * HTTP 202 只代表控制请求已被接受，最终状态由 Run 查询或终态事件确认。
  */
 export function finishAssistantMessages(
   messages: ConversationMessage[],
@@ -218,11 +213,41 @@ async function refreshTerminalState(runId: string, sessionId: string): Promise<v
 /** 建立当前 Run 唯一的 SSE 连接，并将外部事件收敛到 Store。 */
 function openRunStream(runId: string): void {
   disconnectActiveStream?.()
-  disconnectActiveStream = connectRunEvents(runId, {
+  const sessionId = useRunStore.getState().session?.session_id
+  let connectionVersion = 0
+  const disconnect = connectRunEvents(runId, {
     onEvent: (event) => useRunStore.getState().applyEvent(event),
-    onConnectionChange: (connectionStatus) => useRunStore.setState({ connectionStatus }),
+    onConnectionChange: async (connectionStatus) => {
+      const version = ++connectionVersion
+      useRunStore.setState({ connectionStatus })
+      if (connectionStatus !== 'reconnecting') return
+
+      // 公开 SSE 过滤了 run_finished，正常结束和网络断开都会触发重连。
+      const run = await getRun(runId).catch(() => null)
+      if (!run || (run.status !== 'paused' && !agentTerminalStatuses.includes(run.status))) return
+      const state = useRunStore.getState()
+      if (
+        disconnectActiveStream !== disconnect || version !== connectionVersion ||
+        state.connectionStatus !== 'reconnecting' || state.run?.session_id !== sessionId ||
+        state.run?.run_id !== runId || run.run_id !== runId ||
+        state.session?.session_id !== sessionId || run.session_id !== sessionId
+      ) return
+
+      disconnectActiveStream = null
+      disconnect()
+      useRunStore.setState({
+        run,
+        connectionStatus: 'closed',
+        controlPending: null,
+        messages: finishAssistantMessages(
+          state.messages, runId, run.status, run.status === 'paused' ? 'user_pause' : null,
+        ),
+        plan: run.status === 'cancelled' ? null : state.plan,
+      })
+    },
     onError: (error) => useRunStore.setState({ error }),
   })
+  disconnectActiveStream = disconnect
 }
 
 export const useRunStore = create<RunWorkspaceState>((set, get) => ({
@@ -444,7 +469,7 @@ export const useRunStore = create<RunWorkspaceState>((set, get) => ({
     }
   },
 
-  /** 请求 Cancel；最终 cancelled 状态仍等待 RunFinishedEvent。 */
+  /** 请求 Cancel，等待后端确认最终 cancelled 状态。 */
   requestCancel: async () => {
     const run = get().run
     if (!run || !['pending', 'running'].includes(run.status)) return

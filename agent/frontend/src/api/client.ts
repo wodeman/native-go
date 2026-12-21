@@ -96,6 +96,6 @@ export function decidePermission(
 ): Promise<unknown> {
   return request(`/api/runs/${runId}/permissions/${requestId}`, {
     method: 'POST',
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify({ decision, response_id: `${requestId}:${decision}` }),
   })
 }
